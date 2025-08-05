@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RPG 槍械冒險</title>
+  <style>
+    body {
+      font-family: "Microsoft JhengHei", sans-serif;
+      background-color: #111;
+      color: #eee;
+      padding: 20px;
+    }
+    #log {
+      background: #222;
+      padding: 15px;
+      height: 300px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      border-radius: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .explore { background-color: #2196F3; }
+    .attack { background-color: #4CAF50; }
+    .gun { background-color: #ff9800; }
+    .run { background-color: #f44336; }
+    .shop { background-color: #9c27b0; }
+  </style>
+</head>
+<body>
+  <h1>🔫 RPG 槍械冒險</h1>
+  <p>
+    <strong>玩家</strong> HP: <span id="player-hp">100</span> | 
+    金幣: <span id="gold">0</span> | 
+    攻擊力: <span id="attack">10</span> | 
+    槍: <span id="weapon">無</span>
+  </p>
+
+  <div id="log"></div>
+
+  <button class="explore" onclick="explore()">探索</button>
+  <button class="attack" onclick="attack()">近戰攻擊</button>
+  <button class="gun" onclick="gunAttack()">槍攻擊</button>
+  <button class="run" onclick="run()">逃跑</button>
+  <button class="shop" onclick="openShop()">商店</button>
+
+  <script>
+    let player = {
+      hp: 100,
+      gold: 0,
+      baseAttack: 10,
+      weapon: null
+    };
+
+    let currentMonster = null;
+
+    const monsters = [
+      { name: "史萊姆", hp: 30, attack: 5, gold: 10 },
+      { name: "哥布林", hp: 50, attack: 10, gold: 20 },
+      { name: "惡狼", hp: 70, attack: 15, gold: 30 }
+    ];
+
+    const weapons = [
+      { name: "手槍", attack: 15, price: 30 },
+      { name: "步槍", attack: 25, price: 60 },
+      { name: "狙擊槍", attack: 40, price: 100 }
+    ];
+
+    function log(message) {
+      const logDiv = document.getElementById("log");
+      logDiv.innerHTML += `<div>${message}</div>`;
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    function updateStats() {
+      document.getElementById("player-hp").textContent = player.hp;
+      document.getElementById("gold").textContent = player.gold;
+      document.getElementById("attack").textContent = getAttackPower();
+      document.getElementById("weapon").textContent = player.weapon ? player.weapon.name : "無";
+    }
+
+    function getAttackPower() {
+      return player.baseAttack + (player.weapon ? player.weapon.attack : 0);
+    }
+
+    function explore() {
+      if (currentMonster) {
+        log("⚠️ 你還在跟怪物戰鬥中！");
+        return;
+      }
+      currentMonster = JSON.parse(JSON.stringify(monsters[Math.floor(Math.random() * monsters.length)]));
+      log(`👾 遇到怪物：${currentMonster.name}（HP: ${currentMonster.hp}）`);
+    }
+
+    function attack() {
+      if (!currentMonster) {
+        log("❌ 沒有怪物要攻擊！");
+        return;
+      }
+
+      let damage = Math.floor(Math.random() * player.baseAttack) + 5;
+      currentMonster.hp -= damage;
+      log(`🗡️ 你用近戰攻擊 ${currentMonster.name} 造成 ${damage} 傷害！`);
+
+      monsterTurn();
+    }
+
+    function gunAttack() {
+      if (!player.weapon) {
+        log("❌ 你沒有槍！");
+        return;
+      }
+      if (!currentMonster) {
+        log("❌ 沒有怪物要攻擊！");
+        return;
+      }
+
+      let damage = Math.floor(Math.random() * getAttackPower()) + 10;
+      currentMonster.hp -= damage;
+      log(`🔫 你用 ${player.weapon.name} 射擊 ${currentMonster.name} 造成 ${damage} 傷害！`);
+
+      monsterTurn();
+    }
+
+    function monsterTurn() {
+      if (currentMonster.hp <= 0) {
+        log(`✅ 你打倒了 ${currentMonster.name}，獲得 ${currentMonster.gold} 金幣！`);
+        player.gold += currentMonster.gold;
+        currentMonster = null;
+        updateStats();
+        return;
+      }
+
+      // 怪物反擊
+      let monsterDamage = Math.floor(Math.random() * currentMonster.attack) + 1;
+      player.hp -= monsterDamage;
+      log(`💥 ${currentMonster.name} 攻擊你造成 ${monsterDamage} 傷害！`);
+
+      if (player.hp <= 0) {
+        log("💀 你已經死亡，遊戲結束！");
+        disableButtons();
+      }
+
+      updateStats();
+    }
+
+    function run() {
+      if (!currentMonster) {
+        log("❌ 沒有怪物要逃跑！");
+        return;
+      }
+
+      if (Math.random() < 0.5) {
+        log("🏃 你成功逃跑了！");
+        currentMonster = null;
+      } else {
+        log("😣 逃跑失敗！");
+        let damage = Math.floor(Math.random() * currentMonster.attack) + 1;
+        player.hp -= damage;
+        log(`💥 ${currentMonster.name} 攻擊你造成 ${damage} 傷害！`);
+
+        if (player.hp <= 0) {
+          log("💀 你已經死亡，遊戲結束！");
+          disableButtons();
+        }
+      }
+
+      updateStats();
+    }
+
+    function openShop() {
+      let shopMsg = "🛒 商店：\n";
+      weapons.forEach((w, index) => {
+        shopMsg += `${index + 1}. ${w.name} (+${w.attack}攻擊力) - ${w.price} 金幣\n`;
+      });
+      let choice = prompt(shopMsg + "\n輸入數字購買武器，或按取消離開");
+      if (choice && weapons[choice - 1]) {
+        let weapon = weapons[choice - 1];
+        if (player.gold >= weapon.price) {
+          player.gold -= weapon.price;
+          player.weapon = weapon;
+          log(`🛒 你購買了 ${weapon.name}！`);
+          updateStats();
+        } else {
+          log("❌ 金幣不足！");
+        }
+      }
+    }
+
+    function disableButtons() {
+      document.querySelectorAll("button").forEach(btn => btn.disabled = true);
+    }
+
+    updateStats();
+  </script>
+</body>
+</html>
